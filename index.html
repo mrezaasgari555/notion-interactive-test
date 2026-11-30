@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voltage noise and eye closure</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#17243b;--sub:#59677d;--border:#d9e1eb;--panel:#f5f8fc;--blue:#0879df;--red:#d82a3b;--green:#12803e} @media(prefers-color-scheme:dark){:root{--bg:#172030;--fg:#eaf1fc;--sub:#b6c3d8;--border:#38465a;--panel:#202d40;--blue:#65b9ff;--red:#ff8190;--green:#67e39a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:20px}h1{font-size:22px;margin:0 0 4px}p{margin:5px 0 14px;color:var(--sub)}svg{width:100%;height:auto;display:block;overflow:visible}svg text{font-family:system-ui,sans-serif;fill:var(--fg)}.control{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:13px 0}.control input{grid-column:1/-1;width:100%;accent-color:var(--blue)}output{font-variant-numeric:tabular-nums;font-weight:650}select{font:inherit;color:inherit;background:var(--panel);padding:5px 12px;border:1px solid var(--border);border-radius:7px}.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}.result{background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:12px}.result span{display:block;font-size:13px;color:var(--sub)}.result strong{display:block;font-size:25px;font-variant-numeric:tabular-nums}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--sub);justify-content:center}.swatch{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px}.fine{font-size:12px;margin-top:12px}button{background:var(--panel);color:inherit;border:1px solid var(--border);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px} @media(max-width:420px){main{padding:12px}h1{font-size:18px}.result strong{font-size:21px}}
+</style></head>
+<body><main><header><div><h1>Required swing vs. eye closure</h1><p>Symmetric Gaussian voltage noise · NRZ</p></div><button id="reset">Reset</button></header>
+<svg id="eye" viewBox="0 0 600 310" role="img" aria-label="Eye diagram showing voltage closure at the selected BER"></svg>
+<div class="legend"><span><i class="swatch" style="background:var(--blue)"></i>Nominal eye</span><span><i class="swatch" style="background:var(--red)"></i>Noise closure</span><span><i class="swatch" style="background:var(--green)"></i>Remaining margin</span></div>
+<div class="control"><label for="noise">RMS voltage noise, σᵥ</label><output id="noiseVal"></output><input id="noise" type="range" min="0.5" max="3" step="0.1" value="1"></div>
+<div class="control"><label for="swing">Available signal swing, Vpp</label><output id="swingVal"></output><input id="swing" type="range" min="5" max="50" step="1" value="20"></div>
+<div class="control"><label for="ber">Target BER</label><select id="ber"><option value="3">10⁻³</option><option value="5">10⁻⁵</option><option value="9">10⁻⁹</option><option value="12" selected>10⁻¹²</option><option value="15">10⁻¹⁵</option></select></div>
+<div class="results" aria-live="polite"><div class="result"><span>Minimum required swing</span><strong id="required"></strong></div><div class="result"><span>Remaining voltage margin</span><strong id="remaining"></strong></div></div>
+<p class="fine">Vclosure = 2σᵥQ⁻¹(BER); Veye = Vpp − Vclosure. The red bands show the inward statistical margins, not hard limits on Gaussian noise. Negative remaining margin means the target BER is not met. Assumes equal bit probabilities, equal noise on both levels, midpoint threshold and no ISI or timing jitter.</p></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const quantiles={3:3.090232306,5:4.264890794,9:5.997807015,12:7.034483825,15:7.941345326};
+function update(){
+ const n=Number(el('noise').value), v=Number(el('swing').value), q=quantiles[el('ber').value], half=q*n, req=2*half, rem=v-req;
+ el('noiseVal').textContent=n.toFixed(1)+' mV';el('swingVal').textContent=v.toFixed(0)+' mV';el('required').textContent=req.toFixed(2)+' mV';el('remaining').textContent=rem.toFixed(2)+' mV';el('remaining').style.color=rem>=0?'var(--green)':'var(--red)';
+ const cy=142, s=105/Math.max(v/2,Math.abs(v/2-half),1), top=cy-v/2*s, bot=cy+v/2*s, hi=top+half*s, lo=bot-half*s;
+ const txt=(x,y,t,size=13,fill='var(--fg)',anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" style="fill:${fill}">${t}</text>`;
+ const line=(x1,y1,x2,y2,color='var(--sub)',dash='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-dasharray="${dash}"/>`;
+ const rect=(y,h,color)=>`<rect x="190" y="${y}" width="220" height="${Math.max(0,h)}" fill="${color}" opacity=".18"/>`;
+ el('eye').innerHTML=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="var(--sub)"/></marker></defs>
+ ${line(34,270,565,270)}${line(34,25,34,270)}${txt(38,17,'Voltage',12,'var(--sub)','start')}${txt(565,294,'Time →',12,'var(--sub)','end')}
+ ${rect(top,hi-top,'var(--red)')}${rect(lo,bot-lo,'var(--red)')}${rem>0?rect(hi,lo-hi,'var(--green)'):''}
+ <path d="M45 ${bot} H65 C110 ${bot} 115 ${top} 175 ${top} H425 C485 ${top} 490 ${bot} 535 ${bot} H550 M45 ${top} H65 C110 ${top} 115 ${bot} 175 ${bot} H425 C485 ${bot} 490 ${top} 535 ${top} H550" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+ ${line(45,cy,550,cy,'var(--sub)','5 5')}${line(190,hi,410,hi,'var(--red)','5 4')}${line(190,lo,410,lo,'var(--red)','5 4')}
+ ${line(300,top,300,bot,'var(--sub)','2 4')}
+ ${txt(300,top-10,'Nominal ONE',13,'var(--blue)')}${txt(300,bot+18,'Nominal ZERO',13,'var(--blue)')}
+ ${txt(300,top+(hi-top)/2+4,half.toFixed(2)+' mV',13,'var(--red)')}${txt(300,lo+(bot-lo)/2+4,half.toFixed(2)+' mV',13,'var(--red)')}
+ ${rem>0?txt(300,cy+4,rem.toFixed(2)+' mV remaining',13,'var(--green)'):txt(300,cy+4,'Target BER not met',14,'var(--red)')}
+ <line x1="565" y1="${top}" x2="565" y2="${bot}" stroke="var(--sub)" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+ <text x="583" y="${cy}" transform="rotate(-90 583 ${cy})" text-anchor="middle" font-size="12">Vpp = ${v} mV</text>`;
+}
+['noise','swing','ber'].forEach(id=>el(id).addEventListener('input',update));el('reset').addEventListener('click',()=>{el('noise').value=1;el('swing').value=20;el('ber').value=12;update()});update();
+</script></body></html>
