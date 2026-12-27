@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Effect of reference-transistor area</title>
+<style>
+:root{color-scheme:light dark;--surface:#fff;--text:#18212f;--muted:#64748b;--line:#dfe5eb;--track:#edf1f5}
+@media(prefers-color-scheme:dark){:root{--surface:#20232b;--text:#f1f5f9;--muted:#b0bacb;--line:#475569;--track:#343a46}}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:var(--surface);padding:12px;margin:0}
+main{border:1px solid var(--line);border-radius:14px;max-width:720px;margin:auto;padding:20px}
+h1{font-size:18px;line-height:1.3;margin:0 0 7px;font-weight:650}
+p{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 20px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
+label,.name{font-size:14px}
+output{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{display:block;width:100%;accent-color:#2196f3;margin:9px 0 21px}
+.metric{margin:15px 0}
+.value{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;white-space:nowrap}
+.track{height:12px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar{height:100%;border-radius:4px}
+#outbar{background:#E53935;width:66.6667%}
+#refbar{background:#2196F3;width:66.6667%}
+#totalbar{background:#8b5cf6;width:94.2809%}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0 12px}
+.note{margin:0}
+@media(max-width:380px){body{padding:4px}main{padding:13px}.name,label{font-size:12px}.row{gap:6px}}
+</style></head>
+<body><main>
+<h1>Effect of reference-transistor area</h1>
+<p>Assume output-transistor mismatch is 1% and both devices operate at the same current density.</p>
+<div class="row"><label for="ratio">Reference area / output area</label><output id="ratioValue" for="ratio">1×</output></div>
+<input id="ratio" type="range" min="1" max="32" step="1" value="1">
+<section aria-live="polite">
+<div class="metric"><div class="row"><span class="name">Output transistor</span><span class="value" id="outValue">1.000%</span></div><div class="track"><div class="bar" id="outbar"></div></div></div>
+<div class="metric"><div class="row"><span class="name">Reference transistor</span><span class="value" id="refValue">1.000%</span></div><div class="track"><div class="bar" id="refbar"></div></div></div>
+<div class="metric"><div class="row"><span class="name">Combined mirror mismatch</span><span class="value" id="totalValue">1.414%</span></div><div class="track"><div class="bar" id="totalbar"></div></div></div>
+</section>
+<hr><p class="note">Increasing reference-device area reduces its mismatch contribution, but cannot eliminate the output-device mismatch.</p>
+</main>
+<script>
+"use strict";
+function values(ratio) { return [1,1/Math.sqrt(ratio),Math.sqrt(1+1/ratio)]; }
+const ratio=document.getElementById('ratio');
+const bars=['outbar','refbar','totalbar'];
+const labels=['outValue','refValue','totalValue'];
+function render(){
+  const r=Number(ratio.value);
+  document.getElementById('ratioValue').textContent=r+'×';
+  values(r).forEach((v,i)=>{
+    document.getElementById(labels[i]).textContent=v.toFixed(3)+'%';
+    document.getElementById(bars[i]).style.width=(v/1.5*100)+'%';
+  });
+}
+ratio.addEventListener('input',render);
+render();
+</script></body></html>
